@@ -2,7 +2,7 @@
 
 [![checks](https://img.shields.io/github/actions/workflow/status/r0charm/slopdash/test.yml?branch=main&label=checks)](https://github.com/r0charm/slopdash/actions/workflows/test.yml) [![npm](https://img.shields.io/npm/v/@rocharm/slopdash)](https://www.npmjs.com/package/@rocharm/slopdash) [![node](https://img.shields.io/badge/node-%E2%89%A522.13-339933)](package.json) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Audit any TypeScript repo against strict type-safety and anti-AI-slop rules with one command, without adding config or dependencies to it.
+AI coding agents ship `any`, `!`, unsafe casts and floating promises that `tsc` alone doesn't catch. slopdash audits a TypeScript repo for them with one command, and hands the findings back to your agent.
 
 ```bash
 npx @rocharm/slopdash .
@@ -10,10 +10,19 @@ npx @rocharm/slopdash .
 
 ![slopdash --agent output](https://raw.githubusercontent.com/r0charm/slopdash/main/docs/demo.svg)
 
-- **Zero setup**: nothing is installed in the audited repo, and nothing is written to it unless you ask for a `--report` file.
-- **Two tools**: `tsc` (type errors, every project in a monorepo) and `oxlint` (strict, type-aware rules plus [anti-slop](#oxlint) rules).
-- **Raw output**: each tool's own output under a `== tool ==` header, nothing reformatted.
-- **Agent mode**: `--agent` prints one line per finding with a fix hint, ready to hand to a coding agent.
+- **Zero setup**: nothing is installed in your repo, and nothing is written to it unless you ask for a `--report` file.
+- **Built for agents**: one line per finding with a fix hint (`--agent`), or a markdown checklist (`--report`).
+- **Strict**: `tsc` on every project in a monorepo, plus type-aware oxlint with [anti-slop](#oxlint) rules.
+
+> Run it after `npm install`, and after building any workspace packages. Imports that don't resolve become `any`, and the findings will be wrong.
+
+## Use with agents
+
+Give your coding agent this loop:
+
+1. Run `npx @rocharm/slopdash . --report findings.md`.
+2. Work through `findings.md`. Each item has the location, the rule, the source line and a fix hint.
+3. Rerun until the exit code is `0`.
 
 ## Installation
 
@@ -58,16 +67,6 @@ The worst code across tools wins, so it works as a CI gate:
 - run: npx @rocharm/slopdash .
 ```
 
-### Auto-fixes
-
-slopdash never edits your repo. oxlint can, if you pass its flags through `--only`:
-
-```bash
-slopdash . --only oxlint --fix-suggestions
-```
-
-Use it on a clean branch and read the diff. The strict rules here rarely have a safe fix, and the suggestions change behavior: a placeholder `throw` in an incomplete `switch`, `void` on a floating promise, `||` turned into `??`. `--fix` alone applies only the safe ones, which are few. `tsc` has no fixes.
-
 ## Output
 
 Each tool prints its own output, unchanged, under a `== tool ==` header. The exit code is non-zero when anything is found.
@@ -87,14 +86,6 @@ For a file instead, `--report findings.md` also writes the findings as a checkli
 ```
 
 When imports don't resolve (dependencies not installed, or a workspace package not built), the report opens with a warning: those values are `any`, so the `no-unsafe-*` findings that follow may be wrong.
-
-## Use with agents
-
-Give your coding agent this loop:
-
-1. Run `npx @rocharm/slopdash . --report findings.md`.
-2. Work through `findings.md`. Each item has the location, the rule, the source line and a fix hint.
-3. Rerun until the exit code is `0`.
 
 ## What it checks
 
@@ -120,6 +111,18 @@ Ignored by default: `node_modules`, `dist` and similar build output, agent folde
 
 - Change the audited repo: it only reports; fixes are yours or your agent's (`--agent`).
 - Read your repo's own lint config: the rules are this package's `oxlintrc.json`.
+
+## Notes
+
+### Auto-fixes
+
+slopdash never edits your repo. oxlint can, if you pass its flags through `--only`:
+
+```bash
+slopdash . --only oxlint --fix-suggestions
+```
+
+Use it on a clean branch and read the diff. The strict rules here rarely have a safe fix, and the suggestions change behavior: a placeholder `throw` in an incomplete `switch`, `void` on a floating promise, `||` turned into `??`. `--fix` alone applies only the safe ones, which are few. `tsc` has no fixes.
 
 ## Contributing
 
