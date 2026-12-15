@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, summarize } from "../tools/findings.mjs";
+import { toMarkdown } from "../tools/report.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cli = join(here, "..", "bin", "slopdash.mjs");
@@ -59,6 +60,11 @@ check("findings are parsed from both tools, with every field",
 check("findings are counted by rule and by file",
   sum.total === 23 && sum.rules[0].join() === "tsc(TS2322),3" && sum.files[0].join() === "src/sloppy.ts,12" && sum.files.length === 6, JSON.stringify(sum.rules[0]));
 check("--report opens with a summary of rules and files", /^## Summary$/m.test(report) && /^\| tsc\(TS2322\) \| 3 \|$/m.test(report) && /^\| src\/sloppy\.ts \| 12 \|$/m.test(report), report.slice(0, 300));
+
+const missingImports = [1, 2, 3].map((n) => `src/a.ts(${n},10): error TS2307: Cannot find module '@x/y' or its corresponding type declarations.`).join("\n");
+const warned = toMarkdown(`${missingImports}\nsrc/a.ts:5:1: error typescript(no-unsafe-assignment): Unsafe assignment of an \`any\` value.\n`, here);
+check("--report warns when imports do not resolve", /^> \*\*Warning: 3 imports do not resolve\*\* \(`@x\/y` ×3\)/m.test(warned) && /the 1 `no-unsafe-\*` finding below may be wrong/.test(warned), warned.slice(0, 300));
+check("--report has no warning when every import resolves", !/Warning/.test(report));
 
 const plainReport = join(dirname(reportPath), "plain.md");
 const split = slopdash("--report", plainReport);

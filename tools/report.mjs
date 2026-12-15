@@ -2,9 +2,10 @@
 // Each finding carries its location, rule, message, fix hint and the source line, so the agent needs no second lookup.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse, summarize } from "./findings.mjs";
+import { parse, summarize, unresolved } from "./findings.mjs";
 
 const LIMIT = 10;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // A count table, capped: the rows past the limit collapse into one line, so a large repo's summary stays short.
 const table = (head, rows) => {
   // One row over the limit is shown as it is: "… 1 more" would not be shorter.
@@ -14,6 +15,18 @@ const table = (head, rows) => {
   const out = [`| ${head} | Count |`, "| --- | --- |", ...shown.map(([name, n]) => `| ${name} | ${n} |`)];
   if (rest.length > 0) out.push(`| … ${rest.length} more | ${rest.reduce((sum, [, n]) => sum + n, 0)} |`);
   return out;
+};
+
+// Shown first when imports do not resolve: the no-unsafe-* findings that follow are then mostly an effect of that, not of the code.
+const warning = (findings) => {
+  const missing = unresolved(findings);
+  if (missing.length === 0) return [];
+  const total = missing.reduce((sum, [, n]) => sum + n, 0);
+  const unsafe = findings.filter((f) => f.rule.startsWith("typescript(no-unsafe-")).length;
+  const shown = missing.slice(0, 3).map(([name, n]) => `\`${name}\` ×${n}`).join(", ");
+  const more = missing.length > 3 ? ` and ${missing.length - 3} more modules` : "";
+  const effect = unsafe > 0 ? `, so the ${plural(unsafe, "`no-unsafe-*` finding")} below may be wrong` : "";
+  return ["", `> **Warning: ${plural(total, "import")} ${total === 1 ? "does" : "do"} not resolve** (${shown}${more}). Values imported from them are \`any\`${effect}. Install dependencies and build workspace packages, then rerun.`];
 };
 
 const sourceLine = (target, file, n) => {
@@ -27,8 +40,9 @@ export const toMarkdown = (text, target) => {
   const out = [
     "# slopdash report",
     "",
-    findings.length === 0 ? "No findings." : `${findings.length} findings in ${byFile.size} files. Fix each one, then rerun \`slopdash . --report <file>\` until there are none.`,
+    findings.length === 0 ? "No findings." : `${plural(findings.length, "finding")} in ${plural(byFile.size, "file")}. Fix each one, then rerun \`slopdash . --report <file>\` until there are none.`,
   ];
+  out.push(...warning(findings));
   if (findings.length > 0) {
     const { rules, files } = summarize(findings);
     out.push("", "## Summary", "", ...table("Rule", rules), "", ...table("File", files));

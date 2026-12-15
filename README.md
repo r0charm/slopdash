@@ -86,6 +86,8 @@ For a file instead, `--report findings.md` also writes the findings as a checkli
   - fix: Use `unknown` instead, this will force you to explicitly, and safely, assert the type is correct.
 ```
 
+When imports don't resolve (dependencies not installed, or a workspace package not built), the report opens with a warning: those values are `any`, so the `no-unsafe-*` findings that follow may be wrong.
+
 ## Use with agents
 
 Give your coding agent this loop:
