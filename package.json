@@ -1,6 +1,6 @@
 {
   "name": "@rocharm/slopdash",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Audit a TypeScript repo with tsc and strict, anti-slop oxlint rules, without installing anything in it.",
   "keywords": [
     "typescript",
