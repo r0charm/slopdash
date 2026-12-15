@@ -55,9 +55,9 @@ check("--report writes a checklist grouped by file, with source and fix hint",
 const found = parse(spawnSync("node", [cli, here, "--agent"], { encoding: "utf8" }).stdout);
 const sum = summarize(found);
 check("findings are parsed from both tools, with every field",
-  found.length === 15 && found.every((f) => f.file !== "" && f.line > 0 && f.col > 0 && f.level === "error" && f.rule !== "" && f.message !== "") && found.some((f) => f.rule === "tsc(TS2322)" && f.help === undefined) && found.some((f) => f.rule === "typescript(no-explicit-any)" && /Use `unknown`/.test(f.help ?? "")), String(found.length));
+  found.length === 23 && found.every((f) => f.file !== "" && f.line > 0 && f.col > 0 && f.level === "error" && f.rule !== "" && f.message !== "") && found.some((f) => f.rule === "tsc(TS2322)" && f.help === undefined) && found.some((f) => f.rule === "typescript(no-explicit-any)" && /Use `unknown`/.test(f.help ?? "")), String(found.length));
 check("findings are counted by rule and by file",
-  sum.total === 15 && sum.rules[0].join() === "tsc(TS2322),3" && sum.files[0].join() === "src/sloppy.ts,12" && sum.files.length === 4, JSON.stringify(sum.rules[0]));
+  sum.total === 23 && sum.rules[0].join() === "tsc(TS2322),3" && sum.files[0].join() === "src/sloppy.ts,12" && sum.files.length === 6, JSON.stringify(sum.rules[0]));
 check("--report opens with a summary of rules and files", /^## Summary$/m.test(report) && /^\| tsc\(TS2322\) \| 3 \|$/m.test(report) && /^\| src\/sloppy\.ts \| 12 \|$/m.test(report), report.slice(0, 300));
 
 const plainReport = join(dirname(reportPath), "plain.md");
@@ -72,10 +72,16 @@ const expected = [
   "typescript(no-unsafe-member-access)", "typescript(no-unsafe-return)", "typescript(no-unsafe-type-assertion)",
   "typescript(prefer-nullish-coalescing)", "typescript(strict-boolean-expressions)", "typescript(switch-exhaustiveness-check)",
   "anti-slop(no-unsafe-dictionary-type)",
+  "unicorn(no-abusive-eslint-disable)", "eslint(no-fallthrough)", "eslint(no-case-declarations)", "eslint(no-throw-literal)",
+  "eslint(prefer-promise-reject-errors)", "typescript(return-await)", "typescript(no-unsafe-function-type)",
+  "unicorn(no-useless-promise-resolve-reject)",
 ];
 const diagnostics = run.stdout.startsWith("{") ? JSON.parse(run.stdout).diagnostics : [];
 const fired = new Set(diagnostics.map((d) => d.code));
 for (const r of expected) check(`rule fires: ${r}`, fired.has(r), "dropped or renamed by the tool update?");
+// A blanket disable hides its whole file from every other rule, so the disable itself is what gets flagged.
+check("a blanket eslint-disable is flagged, and hides the rest of its file",
+  diagnostics.some((d) => d.code === "unicorn(no-abusive-eslint-disable)" && d.filename === "src/blanket.ts") && !diagnostics.some((d) => d.filename === "src/blanket.ts" && d.code === "typescript(no-explicit-any)"));
 // One rule per mistake: a second rule on the same assertion or a style-only rule is noise.
 for (const r of ["anti-slop(require-safety-comment-for-type-assertion)", "anti-slop(no-chained-type-assertions)", "eslint(curly)", "eslint(no-underscore-dangle)"]) check(`rule stays off: ${r}`, !fired.has(r));
 check("only the fixture source is linted", diagnostics.every((d) => d.filename.startsWith("src/")), [...new Set(diagnostics.map((d) => d.filename))].join(", "));

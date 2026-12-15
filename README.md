@@ -108,6 +108,7 @@ Give your coding agent this loop:
 Config: [`oxlintrc.json`](oxlintrc.json). Highlights:
 
 - **Type safety**: no `any`, no non-null `!`, no unsafe assertions/assignments/calls/returns, strict boolean expressions, exhaustive `switch`, no floating or misused promises.
+- **Error handling and escapes**: no blanket `/* eslint-disable */` (it hides a whole file), no `throw "text"` or non-Error rejections, no returning a promise inside `try` without `await`, no `switch` fallthrough or declarations in a `case`, no `Function` type.
 - **Complexity limits**: cyclomatic complexity 15, 50 lines per function, 300 lines per file, 4 params.
 - **Anti-slop** (vendored from [anti-slop](vendor/anti-slop)): patterns typical of generated code, e.g. `filter().map()` chains, accumulator copies in `reduce`, widen-then-assert, dictionaries typed `Record<string, unknown>`, Jest/Vitest module mocking, runtime `typeof` checks instead of decoding at the boundary.
 
