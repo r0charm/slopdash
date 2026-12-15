@@ -21,3 +21,8 @@ const tally = (findings, key) =>
   [...Map.groupBy(findings, key)].map(([name, list]) => [name, list.length]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
 export const summarize = (findings) => ({ total: findings.length, rules: tally(findings, (f) => f.rule), files: tally(findings, (f) => f.file) });
+
+// Imports the compiler could not resolve, as [module, count]. Whatever they would have provided is `any`, which the no-unsafe-* rules then report.
+const UNRESOLVED = new Set(["tsc(TS2307)", "tsc(TS2792)"]);
+export const unresolved = (findings) =>
+  tally(findings.filter((f) => UNRESOLVED.has(f.rule)).map((f) => ({ ...f, module: /'([^']+)'/.exec(f.message)?.[1] ?? "?" })), (f) => f.module);
