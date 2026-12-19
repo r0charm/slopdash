@@ -34,8 +34,8 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@oxlint/plugins": "1.97.0",
-    "oxlint": "1.97.0",
+    "@oxlint/plugins": "1.98.0",
+    "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2"
   },
