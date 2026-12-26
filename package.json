@@ -34,10 +34,10 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@oxlint/plugins": "1.97.0",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "typescript": "7.0.2"
+    "@oxlint/plugins": "1.99.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2"
   },
   "publishConfig": {
     "access": "public"
